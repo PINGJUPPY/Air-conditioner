@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AC Dashboard Overview | รพ.สะเดา</title>
+  <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Kanit', 'sans-serif'] },
+          colors: { cyber: { dark: '#0b1120', blue: '#06b6d4', glow: '#22d3ee', ice: '#e0f2fe' } }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      background: radial-gradient(circle at top center, #1e293b 0%, #0b1120 100%);
+      color: #e0f2fe; overflow-x: hidden; min-height: 100vh;
+    }
+    .snow {
+      position: fixed; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0;
+      background-image: radial-gradient(4px 4px at 100px 50px, #fff, transparent), radial-gradient(6px 6px at 200px 150px, #fff, transparent), radial-gradient(3px 3px at 300px 250px, #fff, transparent);
+      background-size: 650px 650px; animation: snow-anim 15s linear infinite; opacity: 0.15;
+    }
+    @keyframes snow-anim { 0% { transform: translateY(0); } 100% { transform: translateY(650px); } }
+    
+    .glass-panel {
+      background: rgba(15, 23, 42, 0.5); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(6, 182, 212, 0.2); box-shadow: 0 4px 30px rgba(0, 0, 0, 0.3);
+      transition: all 0.3s ease;
+    }
+    .glass-panel:hover { border-color: rgba(6, 182, 212, 0.6); box-shadow: 0 0 20px rgba(6, 182, 212, 0.2); transform: translateY(-3px); }
+    .neon-text { text-shadow: 0 0 10px rgba(34, 211, 238, 0.6); }
+    .fade-in { animation: fadeIn 0.6s ease-out forwards; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(15px); } to { opacity: 1; transform: translateY(0); } }
+  </style>
+</head>
+<body class="font-sans antialiased">
+  <div class="snow"></div>
+
+  <header class="relative z-10 pt-10 pb-8 px-6 text-center border-b border-white/5 bg-black/20 backdrop-blur-md">
+    <img src="https://img2.pic.in.th/--PNG-logoname16105a2d7468b2d8.png" alt="โลโก้" class="h-20 mx-auto mb-4 drop-shadow-[0_0_15px_rgba(6,182,212,0.6)]">
+    <h1 class="text-3xl font-semibold text-cyber-glow neon-text tracking-wide mb-1">DASHBOARD COMMAND CENTER</h1>
+    <p class="text-cyan-300/70 font-light tracking-widest text-sm">ภาพรวมระบบปรับอากาศ | โรงพยาบาลสะเดา</p>
+  </header>
+
+  <main class="relative z-10 max-w-7xl mx-auto p-6 md:p-10">
+    
+    <div id="loading-state" class="flex flex-col items-center justify-center py-20 fade-in">
+      <div class="relative w-20 h-20">
+        <div class="absolute inset-0 rounded-full border-t-4 border-cyber-glow animate-spin shadow-[0_0_15px_rgba(34,211,238,0.5)]"></div>
+        <div class="absolute inset-2 rounded-full border-b-4 border-blue-500 animate-[spin_2s_linear_infinite_reverse]"></div>
+      </div>
+      <p class="text-cyber-glow font-medium mt-6 tracking-widest animate-pulse text-lg">SYNCING DATA FROM CLOUD...</p>
+    </div>
+
+    <div id="dashboard-container" class="space-y-12 hidden"></div>
+
+  </main>
+
+  <footer class="relative z-10 py-8 text-center border-t border-white/5 mt-10">
+    <p class="text-[10px] text-gray-500 uppercase tracking-[0.2em] mb-1">Developed By</p>
+    <p class="text-sm text-cyan-500/80 font-medium">นายทศพร คงสุขนิรันดร์</p>
+    <p class="text-xs text-gray-500 font-light">แพทย์แผนไทย</p>
+  </footer>
+
+  <script>
+    // ==========================================
+    // นำ URL ของ Web App ตัวล่าสุด มาใส่ตรงนี้ครับ
+    // (ห้ามลืมใส่ ?action=getDashboardData ต่อท้ายนะครับ)
+    // ==========================================
+    const WEB_APP_URL = "https://script.google.com/macros/s/AKfycbwP4Cmr6U7Ek6rxztU41DZ7BoX3olDK8vkSK6L5HoanBN7bDGh4puVohi8jM-2H8KdN/exec?action=getDashboardData";
+
+    // ดึงข้อมูลเมื่อเปิดหน้าเว็บ
+    window.onload = function() {
+      fetch(WEB_APP_URL)
+        .then(response => response.json())
+        .then(data => {
+          document.getElementById('loading-state').classList.add('hidden');
+          renderDashboard(data);
+        })
+        .catch(error => {
+          document.getElementById('loading-state').innerHTML = `<p class="text-pink-500 neon-text text-xl">❌ SYSTEM ERROR: ไม่สามารถเชื่อมต่อฐานข้อมูลได้</p>`;
+        });
+    };
+
+    function renderDashboard(data) {
+      const container = document.getElementById('dashboard-container');
+      container.classList.remove('hidden');
+
+      if(data.length === 0) {
+        container.innerHTML = `<p class="text-center text-gray-400">ยังไม่มีข้อมูลเครื่องปรับอากาศในระบบ</p>`;
+        return;
+      }
+
+      // 1. จัดกลุ่มข้อมูลตาม "จุดติดตั้ง" (Location)
+      const groupedData = data.reduce((groups, item) => {
+        const loc = item.location || "ไม่ระบุจุดติดตั้ง";
+        if (!groups[loc]) { groups[loc] = []; }
+        groups[loc].push(item);
+        return groups;
+      }, {});
+
+      // 2. สร้าง HTML แสดงผลแต่ละกลุ่ม
+      for (const [location, acList] of Object.entries(groupedData)) {
+        
+        // ส่วนหัวของจุดติดตั้ง (Location Header)
+        let sectionHTML = `
+          <div class="fade-in">
+            <h2 class="text-xl font-semibold text-cyan-300 border-b border-cyan-800/50 pb-2 mb-6 flex items-center">
+              <svg class="w-6 h-6 mr-2 text-cyber-glow" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"></path></svg>
+              จุดติดตั้ง: ${location} <span class="ml-3 text-sm bg-cyan-900/50 text-cyan-200 px-3 py-1 rounded-full border border-cyan-500/30">${acList.length} เครื่อง</span>
+            </h2>
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+        `;
+
+        // สร้าง Card ย่อยสำหรับแอร์แต่ละเครื่อง
+        acList.forEach(ac => {
+          const log = ac.latestLog;
+          const isOk = log.result === "ปกติ";
+          const isPending = log.result === "-"; // ยังไม่มีประวัติ
+          
+          let statusBadge = `<span class="px-2 py-0.5 rounded text-[10px] font-mono tracking-wider border border-gray-500 text-gray-400 bg-gray-500/10">PENDING</span>`;
+          if(!isPending) {
+            statusBadge = isOk 
+              ? `<span class="px-2 py-0.5 rounded text-[10px] font-mono tracking-wider border border-green-400/50 text-green-400 bg-green-400/10 shadow-[0_0_8px_rgba(74,222,128,0.2)]">OK</span>`
+              : `<span class="px-2 py-0.5 rounded text-[10px] font-mono tracking-wider border border-pink-500/50 text-pink-400 bg-pink-500/10 shadow-[0_0_8px_rgba(236,72,153,0.3)]">FAULT</span>`;
+          }
+
+          let sideBarColor = isPending ? "bg-gray-600" : (isOk ? "bg-green-500" : "bg-pink-500");
+
+          sectionHTML += `
+            <div class="glass-panel rounded-xl p-5 relative overflow-hidden group">
+              <div class="absolute left-0 top-0 bottom-0 w-1.5 ${sideBarColor} opacity-80"></div>
+              
+              <div class="flex justify-between items-start mb-3 pl-2">
+                <span class="text-xs font-mono text-cyan-500/70 border border-cyan-500/20 bg-cyan-900/30 px-2 py-0.5 rounded">${ac.id}</span>
+                ${statusBadge}
+              </div>
+              
+              <div class="pl-2 mb-4">
+                <h3 class="text-lg font-medium text-white group-hover:text-cyan-300 transition-colors">${ac.name}</h3>
+              </div>
+              
+              <div class="pl-2 pt-3 border-t border-white/5 space-y-1">
+                <p class="text-xs text-gray-400 flex justify-between">
+                  <span class="font-light">อัปเดตล่าสุด:</span>
+                  <span class="text-cyan-200/80 font-mono">${log.date}</span>
+                </p>
+                <p class="text-xs text-gray-400 flex justify-between">
+                  <span class="font-light">รายการ:</span>
+                  <span class="text-gray-300 truncate max-w-[120px]" title="${log.tasks}">${log.tasks}</span>
+                </p>
+                <p class="text-xs text-gray-400 flex justify-between">
+                  <span class="font-light">ผู้ตรวจ:</span>
+                  <span class="text-gray-300">${log.technician}</span>
+                </p>
+              </div>
+            </div>
+          `;
+        });
+
+        sectionHTML += `</div></div>`; // ปิด Grid และ Section
+        container.insertAdjacentHTML('beforeend', sectionHTML);
+      }
+    }
+  </script>
+</body>
+</html>
